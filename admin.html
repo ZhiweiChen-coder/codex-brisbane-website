@@ -1,0 +1,197 @@
+<!doctype html>
+<html lang="en-AU">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#f9fafc">
+    <meta name="robots" content="noindex, nofollow">
+    <title>Admin — Codex Community Brisbane</title>
+    <link rel="stylesheet" href="/src/admin.css">
+  </head>
+  <body>
+    <header class="admin-bar">
+      <a href="/" class="wordmark" aria-label="Back to Codex Community Brisbane">
+        <span>Codex Community Brisbane</span>
+        <span class="mono badge-admin">Admin</span>
+      </a>
+      <div class="bar-actions">
+        <span class="mono storage-pill" id="storage-pill" hidden></span>
+        <a href="/#artefacts" class="btn ghost">View artefacts ↗</a>
+        <button type="button" class="btn ghost" id="logout-btn" hidden>Sign out</button>
+      </div>
+    </header>
+
+    <main class="admin-main">
+      <!-- Login gate -->
+      <section class="login-card" id="login-view">
+        <p class="mono kicker">Organiser access</p>
+        <h1>Session deck <em>admin</em></h1>
+        <p class="sub">Sign in to add HTML deck links, GitHub repositories, and workshop slides directly into the Community artefacts showcase.</p>
+        <form id="login-form" class="stack">
+          <label class="field">
+            <span>Admin password</span>
+            <input type="password" id="admin-password" name="password" autocomplete="current-password" required placeholder="Enter organiser password">
+          </label>
+          <p class="dev-note" id="dev-note" hidden>
+            Local dev mode active — default password is <code>codex-admin-dev</code> (configure <code>ADMIN_PASSWORD</code> on Vercel).
+          </p>
+          <p class="msg error" id="login-error" role="alert" hidden></p>
+          <button type="submit" class="btn primary" id="login-submit">Sign in</button>
+        </form>
+      </section>
+
+      <!-- Authenticated dashboard -->
+      <section class="dashboard" id="dashboard-view" hidden>
+        <div class="dash-grid">
+          <section class="panel form-panel" aria-labelledby="add-heading">
+            <div class="panel-head">
+              <div>
+                <p class="mono kicker">Community artefacts</p>
+                <h2 id="add-heading">Add a deck to Artefacts</h2>
+              </div>
+            </div>
+            <form id="deck-form" class="stack">
+              <label class="field">
+                <span>Artefact / deck title *</span>
+                <input type="text" name="title" required maxlength="160" placeholder="e.g. Build Brisbane 2032 Workshop">
+              </label>
+              <div class="row-2">
+                <label class="field">
+                  <span>Speaker name *</span>
+                  <input type="text" name="speaker" required maxlength="120" placeholder="e.g. Peter Chen">
+                </label>
+                <label class="field">
+                  <span>Tag / label</span>
+                  <input type="text" name="tag" maxlength="80" placeholder="e.g. Session deck · Nov 2026">
+                </label>
+              </div>
+              <div class="row-2">
+                <label class="field">
+                  <span>Meetup / event</span>
+                  <input type="text" name="meetup" list="meetup-presets" maxlength="120" placeholder="e.g. Project showcase &amp; sprint">
+                  <datalist id="meetup-presets">
+                    <option value="Build Week Brisbane">
+                    <option value="Community meetup">
+                    <option value="DevDay Exchange">
+                    <option value="Project showcase &amp; sprint">
+                  </datalist>
+                </label>
+                <label class="field">
+                  <span>Button label</span>
+                  <input type="text" name="label" maxlength="60" placeholder="e.g. Open the deck">
+                </label>
+              </div>
+              <label class="field">
+                <span>Deck URL (HTML page, GitHub repo, or slides) *</span>
+                <div class="url-row">
+                  <input type="url" name="url" id="deck-url-input" required placeholder="https://example.vercel.app or https://github.com/...">
+                  <button type="button" class="btn ghost" id="live-preview-btn">Preview HTML</button>
+                </div>
+              </label>
+              <label class="field">
+                <span>Cover image URL (optional — leave blank for live 16:9 HTML preview)</span>
+                <input type="text" name="imageUrl" maxlength="400" placeholder="Optional https://... or /images/stadium.webp">
+              </label>
+              <label class="field">
+                <span>Short summary</span>
+                <textarea name="description" rows="3" maxlength="600" placeholder="What was covered in this session?"></textarea>
+              </label>
+              <label class="checkbox-field">
+                <input type="checkbox" name="publishNow" checked>
+                <span>Publish immediately into the Community artefacts carousel</span>
+              </label>
+              <p class="msg" id="form-msg" role="status" hidden></p>
+              <div class="form-actions">
+                <button type="submit" class="btn primary" id="deck-submit">Save deck URL</button>
+                <button type="reset" class="btn ghost">Clear</button>
+              </div>
+            </form>
+          </section>
+
+          <section class="panel list-panel" aria-labelledby="list-heading">
+            <div class="panel-head">
+              <div>
+                <p class="mono kicker">Published &amp; draft decks</p>
+                <h2 id="list-heading">Session decks <span class="count-pill mono" id="deck-count">0</span></h2>
+              </div>
+              <div class="filters" role="tablist" aria-label="Filter decks">
+                <button type="button" class="filter-btn active" data-filter="all">All</button>
+                <button type="button" class="filter-btn" data-filter="published">Published</button>
+                <button type="button" class="filter-btn" data-filter="draft">Draft</button>
+              </div>
+            </div>
+            <div id="admin-deck-list" class="admin-deck-list" aria-live="polite">
+              <p class="empty-state">Loading decks…</p>
+            </div>
+          </section>
+        </div>
+      </section>
+    </main>
+
+    <!-- Edit deck modal -->
+    <dialog id="edit-dialog" class="modal" aria-labelledby="edit-title">
+      <div class="modal-card">
+        <div class="modal-head">
+          <h3 id="edit-title">Edit session deck</h3>
+          <button type="button" class="icon-btn" id="edit-close" aria-label="Close">✕</button>
+        </div>
+        <form id="edit-form" class="stack">
+          <input type="hidden" name="id">
+          <label class="field">
+            <span>Talk or deck title *</span>
+            <input type="text" name="title" required maxlength="160">
+          </label>
+          <div class="row-2">
+            <label class="field">
+              <span>Speaker name *</span>
+              <input type="text" name="speaker" required maxlength="120">
+            </label>
+            <label class="field">
+              <span>Tag / label</span>
+              <input type="text" name="tag" maxlength="80">
+            </label>
+          </div>
+          <div class="row-2">
+            <label class="field">
+              <span>Meetup / event</span>
+              <input type="text" name="meetup" list="meetup-presets" maxlength="120">
+            </label>
+            <label class="field">
+              <span>Button label</span>
+              <input type="text" name="label" maxlength="60">
+            </label>
+          </div>
+          <label class="field">
+            <span>Deck URL *</span>
+            <input type="url" name="url" required>
+          </label>
+          <label class="field">
+            <span>Cover image URL (optional)</span>
+            <input type="text" name="imageUrl" maxlength="400">
+          </label>
+          <label class="field">
+            <span>Short summary</span>
+            <textarea name="description" rows="3" maxlength="600"></textarea>
+          </label>
+          <label class="field">
+            <span>Status</span>
+            <select name="status">
+              <option value="published">Published (visible on site)</option>
+              <option value="draft">Draft (hidden from site)</option>
+            </select>
+          </label>
+          <p class="msg error" id="edit-error" role="alert" hidden></p>
+          <div class="form-actions">
+            <button type="submit" class="btn primary">Save changes</button>
+            <button type="button" class="btn ghost" id="edit-cancel">Cancel</button>
+          </div>
+        </form>
+      </div>
+    </dialog>
+
+    <!-- Live HTML Deck Preview modal -->
+    <dialog id="preview-dialog" class="preview-modal" aria-label="HTML deck preview"></dialog>
+
+    <script type="module" src="/src/admin.js"></script>
+  </body>
+</html>

@@ -1,0 +1,11 @@
+node_modules/
+dist/
+.review/
+.DS_Store
+.vercel/
+Brisbane-preview.html
+.pnpm-store/
+.local-data/
+.env
+.env.local
+.env.*.local
