@@ -171,7 +171,7 @@ function setSignedIn(authenticated, meta = {}) {
   dashboardView.hidden = !authenticated
   logoutBtn.hidden = !authenticated
   if (meta.storageMode) {
-    storagePill.textContent = meta.storageMode === 'vercel-blob' ? 'Storage: Vercel Blob' : 'Storage: Local Dev'
+    storagePill.textContent = meta.storageMode === 'sites-d1' ? 'Storage: ChatGPT Sites' : meta.storageMode === 'vercel-blob' ? 'Storage: Vercel Blob' : 'Storage: Local Dev'
     storagePill.hidden = false
   }
   devNote.hidden = !meta.devDefaults
@@ -180,6 +180,12 @@ function setSignedIn(authenticated, meta = {}) {
 async function init() {
   try {
     const session = await api('/api/admin/session', { method: 'GET' })
+    if (session.authMode === 'chatgpt') {
+      loginForm.hidden = true
+      $('#sites-signin').hidden = false
+      logoutBtn.dataset.sites = 'true'
+      if (!session.configured) { loginError.textContent = 'Admin access has not been configured.'; loginError.hidden = false }
+    }
     setSignedIn(Boolean(session.authenticated), session)
     if (session.authenticated) await refreshDecks()
   } catch (err) {
@@ -211,6 +217,7 @@ loginForm.addEventListener('submit', async e => {
 })
 
 logoutBtn.addEventListener('click', async () => {
+  if (logoutBtn.dataset.sites) { window.location.href = '/signout-with-chatgpt?return_to=%2Fadmin'; return }
   await api('/api/admin/logout', { method: 'POST', body: '{}' }).catch(() => {})
   const session = await api('/api/admin/session', { method: 'GET' }).catch(() => ({}))
   setSignedIn(false, session)

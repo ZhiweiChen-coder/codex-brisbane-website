@@ -27,6 +27,8 @@
         <p class="mono kicker">Organiser access</p>
         <h1>Session deck <em>admin</em></h1>
         <p class="sub">Sign in to add HTML deck links, GitHub repositories, and workshop slides directly into the Community artefacts showcase.</p>
+        <a id="sites-signin" class="btn primary" href="/signin-with-chatgpt?return_to=%2Fadmin" target="_top" hidden>Sign in with ChatGPT</a>
+        <p class="msg error" id="login-error" role="alert" hidden></p>
         <form id="login-form" class="stack">
           <label class="field">
             <span>Admin password</span>
@@ -35,7 +37,6 @@
           <p class="dev-note" id="dev-note" hidden>
             Local dev mode active — default password is <code>codex-admin-dev</code> (configure <code>ADMIN_PASSWORD</code> on Vercel).
           </p>
-          <p class="msg error" id="login-error" role="alert" hidden></p>
           <button type="submit" class="btn primary" id="login-submit">Sign in</button>
         </form>
       </section>

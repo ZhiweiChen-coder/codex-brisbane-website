@@ -41,3 +41,9 @@ Edit [src/community.js](src/community.js), then rebuild.
 - Keep `meetups` in chronological order (the four views in [src/river.js](src/river.js) correspond to July, September, October and November 2026).
 - Edit `artefacts`, `organisers`, `safetyContacts`, `links` and `photos` in place. Local WebP images live in [public/images](public/images).
 - The Code of Conduct links to the official Codex Community Google Document, and Safety Contacts list the Primary and Alternative Safety Contact emails.
+
+## ChatGPT Sites build
+
+Run `pnpm build:sites` to build the existing frontend and a Sites Worker at `dist/server/index.js`. The Sites deployment provisions the `DB` D1 binding and applies the SQL migration in `drizzle/`. Set the Sites runtime secret `ADMIN_EMAIL` to the authorised organiser's ChatGPT account email before deployment. The server requires both a Sites-authenticated identity and a matching email for admin access. A missing secret denies all admin access. Public visitors can read published decks only.
+
+The Sites database is separate from `.local-data/`; existing local records are not migrated automatically. Local development currently retains the existing local API and password until a verified migration is completed.
