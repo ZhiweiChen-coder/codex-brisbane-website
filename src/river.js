@@ -1,285 +1,241 @@
 import {
-  Scene, OrthographicCamera, WebGLRenderer, CatmullRomCurve3, Vector3, Group,
-  BufferGeometry, Float32BufferAttribute, Mesh, ShaderMaterial, DoubleSide,
-  LineSegments, LineBasicMaterial, Points, PointsMaterial, Color,
+  Scene, OrthographicCamera, WebGLRenderer, CatmullRomCurve3, Vector2, Vector3,
+  BufferGeometry, Float32BufferAttribute, Mesh, ShaderMaterial, DoubleSide, Points,
 } from 'three'
 import { landmarks } from './landmarks.js'
 
-// A loft along a spine. The second vector at each station controls both
-// the width and the roll, so the band can turn edge-on like folded silk.
+// Artwork coordinates. Each station places the centre of the current in 3D,
+// then gives the cross-section vector that sets the bank angle and width.
+const width = 1586, height = 992
 const stations = [
-  [1280,-15,-320, 30,180,75],
-  [1030,125,-300, 72,96,92],
-  [818,254,-292, 32,91,105],
-  [590,280,-260, -12,66,104],
-  [381,248,-188, -16,53,66],
-  [283,302,-58, -47,27,73],
-  [282,403,39, -28,15,78],
-  [417,465,122, 10,45,86],
-  [597,462,169, 6,40,94],
-  [779,448,222, -8,38,86],
-  [903,453,392, 24,45,98],
-  [904,523,477, 41,87,56],
-  [754,586,419, 62,81,16],
-  [548,603,359, 26,77,-53],
-  [346,618,270, -14,38,-80],
-  [185,695,193, -33,30,-63],
-  [16,766,145, -50,-9,-24],
-  [-136,843,124, -30,-65,40],
+  [-130,820,150, -18,120,66],
+  [15,775,195, 0,91,87],
+  [202,775,274, 8,69,105],
+  [370,813,303, 23,61,133],
+  [616,891,431, -10,85,128],
+  [855,951,458, -20,91,60],
+  [1090,965,398, -26,62,-60],
+  [1332,932,306, 16,50,-86],
+  [1505,863,253, 25,31,-89],
+  [1580,801,182, 24,7,-56],
+  [1514,763,145, 14,6,-32],
 ]
-const path = new CatmullRomCurve3(stations.map(([x,y,z])=>new Vector3(x-500,400-y,z)),false,'catmullrom',.52)
-const widths = new CatmullRomCurve3(stations.map(([,,,x,y,z])=>new Vector3(x,-y,z)),false,'catmullrom',.5)
-function riverPosition(t,v){
-  const pos=path.getPoint(t), span=widths.getPoint(t)
-  pos.addScaledVector(span,v)
-  const ripple=(1-v*v)*Math.sin(18*t+v*.6)
-  pos.y+=ripple*19
-  pos.z+=ripple*36
-  return pos
-}
+const spine = new CatmullRomCurve3(stations.map(([x,y,z])=> new Vector3(x,-y,z)))
+const spans = new CatmullRomCurve3(stations.map(([,,,x,y,z])=> new Vector3(x,-y,z)),false,'catmullrom',.5)
 
-function ribbon(time, dye, night){
-  const geometry=new BufferGeometry()
+function current(uniforms) {
+  const geometry = new BufferGeometry()
   const coords=[], uvs=[], indices=[]
-  const n=230, m=30
-  for(let i=0;i<=n;i++){
+  const n=180, m=28
+  for (let i=0;i<=n;i++) {
     const t=i/n
-    for(let j=0;j<=m;j++){
+    const p=spine.getPoint(t), span=spans.getPoint(t)
+    for(let j=0;j<=m;j++) {
       const v=2*j/m-1
-      const p=riverPosition(t,v)
-      coords.push(p.x,p.y,p.z)
+      const crest=(1-v*v)*Math.sin(18*t+v*.6)
+      const pt=p.clone().addScaledVector(span,v)
+      coords.push(pt.x,pt.y+crest*14,pt.z+crest*36)
       uvs.push(t,v)
       const a=i*(m+1)+j, b=a+m+1
-      if(i<n&&j<m)indices.push(a,b,b+1,b+1,a+1,a)
+      if(i<n && j<m)indices.push(a,b,b+1,b+1,a+1,a)
     }
   }
   geometry.setAttribute('position',new Float32BufferAttribute(coords,3))
   geometry.setAttribute('uv',new Float32BufferAttribute(uvs,2))
   geometry.setIndex(indices)
   const material=new ShaderMaterial({
-    uniforms:{time, dye, night}, side:DoubleSide, transparent:true, forceSinglePass:true,
+    uniforms, side:DoubleSide, transparent:true, forceSinglePass:true, depthWrite:false,
     vertexShader:`
-      uniform float time;
+      uniform float time, energy;
+      uniform vec2 pointer;
       varying vec2 v;
       varying vec3 p;
-      void main(){
+      varying float lift;
+      void main() {
         v=uv;
         p=position;
-        float a=uv.x*32.-time*.62;
-        float wave=sin(a+uv.y*2.5)+.42*sin(a*1.7-uv.y*6.);
-        p.y+=wave*5.;
-        p.z+=wave*9.;
-        p.x+=3.5*sin(uv.x*27.+time*.43+uv.y);
+        float phase=uv.x*26.-time*.72;
+        lift=energy*exp(-pow(length(p.xy-pointer)*.004,2.));
+        float wave=sin(phase+uv.y*2.)+.5*sin(phase*1.6-uv.y*5.);
+        p.y+=wave*(7.+lift*15.)+lift*26.;
+        p.z+=wave*19.+lift*90.;
+        p.x+=lift*(pointer.x-p.x)*.08;
         gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);
       }`,
     fragmentShader:`
       varying vec2 v;
       varying vec3 p;
+      varying float lift;
       uniform float time;
-      uniform float night;
-      uniform vec3 dye;
-      float hash(float x){ return fract(sin(x*45.3)*43758.5453); }
-      float stripe(float x,float frequency){
-        float k=x*frequency;
-        float f=abs(fract(k)-.5);
-        float w=fwidth(k);
-        return (1.-smoothstep(.014,.04+w*.45,f))*clamp(.7/(w+.1),0.,1.);
+      float thread(float x) {
+        float d=abs(fract(x)-.5);
+        return (1.-smoothstep(.015,.075+fwidth(x)*.42,d))*(1.-smoothstep(.36,1.1,fwidth(x)));
       }
-      void main(){
-        float t=v.x;
-        float s=v.y;
+      void main() {
         vec3 normal=normalize(cross(dFdx(p),dFdy(p)));
-        float g=t*29.-time*.34;
-        float a=s+.062*sin(g+s*3.)+.025*sin(2.*g-s*4.);
         float facing=abs(dot(normal,normalize(vec3(-.25,.9,.4))));
-        float sheen=pow(.5+.5*sin(a*4.6+t*17.+1.8+.65*sin(t*22.-time*.31)),2.);
-        float k=.05+.36*facing+.37*sheen+.12*sin(a*8.+t*49.)+.095*cos(a*13.+g*.68);
-        k+=.03*sin(37.*s+3.*sin(t*16.+s))+.035*sin(19.*s+t*32.);
-        float rim=pow(abs(s),6.);
-        k+=.19*rim;
-        vec3 deep=vec3(.013,.051,.52);
-        vec3 cobalt=vec3(.028,.26,1.);
-        vec3 sky=vec3(.19,.62,1.);
-        vec3 ice=vec3(.82,.961,1.);
-        vec3 color=mix(deep,cobalt,smoothstep(.08,.47,k));
-        color=mix(color,sky,smoothstep(.39,.72,k));
-        color=mix(color,ice,smoothstep(.65,1.04,k));
-        float detail=hash(floor((a*.33+s)*110.))-.5;
-        float fine=stripe(s+.04*sin(2.*s+g),43.);
-        float striation=stripe(s+.045*sin(g*.5+s),17.);
-        float glint=pow(max(0.,cos(s*25.+t*104.-time*1.12)),14.);
-        color+=vec3(.42,.55,.7)*(.23*fine+.18*striation+.095*detail+.21*glint*fine);
-        color=mix(color,vec3(.98,1.,1.),.63*pow(abs(s),44.));
-        color=mix(color, dye*(.18+k*1.22)+vec3(.08,.23,.5)*sheen+fine*.14,night*.74);
-        float opacity=.99-.22*rim-.15*smoothstep(.72,1.,k);
-        opacity*=smoothstep(.005,.146,t)*(1.-smoothstep(.78,.966,t));
-        gl_FragColor=vec4(color,opacity);
+        float phase=v.x*21.-time*.63;
+        float s=v.y+.067*sin(phase+v.y*4.)+.022*cos(phase*2.-v.y*5.);
+        float glint=pow(.5+.5*cos(phase*1.4+s*7.-time*.8),4.);
+        float lines=thread(s*18.)+.52*thread(s*39.+.21*sin(phase));
+        float pulse=pow(.5+.5*cos(v.x*25.13-time*.9+s*.8),8.);
+        float sheen=.18+.46*facing+.44*glint+.27*lift;
+        vec3 blue=mix(vec3(.06,.23,.88),vec3(.45,.77,1.),smoothstep(.24,.82,sheen));
+        vec3 rgb=mix(blue,vec3(.98,1.,1.),clamp(lines*.75+pulse*.36,0.,1.));
+        float alpha=(.13+lines*.26+glint*.17+pulse*.14+lift*.44)
+          *(1.-smoothstep(.68,1.,abs(v.y)))*(1.-smoothstep(.79,.96,v.x));
+        gl_FragColor=vec4(rgb,alpha);
       }`,
   })
   return new Mesh(geometry,material)
 }
 
-function wisps(random){
-  const coords=[], colors=[], flecks=[]
-  const tint=[0x2562fe,0x89caff,0x1346fa,0x3f9eff,0xffffff,0xfaffff,0xffffff]
-  for(let i=0;i<95;i++){
-    const v=(i%2?-1:1)*(i<41?random():1+Math.pow(random(),2)*.58)
-    const c=new Color(tint[i<41?4+i%3:i%4])
-    let last
-    for(let j=0;j<=136;j++){
-      const t=j/136
-      const p=riverPosition(t,v)
-      p.y+=Math.sin(22*t+i*31)*10*v
-      p.z+=i<41?30:14
-      if(last && t<.982){
-        coords.push(...last.toArray(),...p.toArray())
-        colors.push(c.r,c.g,c.b,c.r,c.g,c.b)
-      }
-      last=p
-      if(random()<.058)flecks.push(p.x+random()*35,p.y+random()*48,p.z+random()*80)
+// Small flecks of light follow the upper and lower threads. On the water
+// they lie flat and flicker between the bridge's columns of reflected light.
+function flecks(uniforms) {
+  const coords=[], phases=[]
+  let seed=123
+  const random=()=>((seed=Math.imul(1664525,seed)+1013904223>>>0)/4294967296)
+  for(let i=0;i<3200;i++) {
+    const t=random(),v=random()*2-1
+    if(i<1100) {
+      const p=spine.getPoint(t*.91).addScaledVector(spans.getPoint(t*.91),v)
+      coords.push(p.x,p.y,p.z+25)
+      phases.push(random(),1)
+    }else if(i<2050){
+      const x=t*width
+      const y=612-218*t+Math.sin(t*12)*18+v*39
+      coords.push(x,-y,random()*60-48)
+      phases.push(random(),0)
+    }else{
+      const x=1000+v*480
+      const y=742+random()*(126-Math.abs(v)*91)+Math.max(v,0)*50
+      coords.push(x,-y,0)
+      phases.push(random(),2)
     }
   }
   const g=new BufferGeometry()
   g.setAttribute('position',new Float32BufferAttribute(coords,3))
-  g.setAttribute('color',new Float32BufferAttribute(colors,3))
-  const group=new Group()
-  group.add(new LineSegments(g,new LineBasicMaterial({vertexColors:true, transparent:true, opacity:.255, depthWrite:false})))
-  const dots=new BufferGeometry()
-  dots.setAttribute('position',new Float32BufferAttribute(flecks,3))
-  group.add(new Points(dots,new PointsMaterial({color:0x498cff,size:1.8,sizeAttenuation:false,opacity:.65,transparent:true})))
-  return group
+  g.setAttribute('phase',new Float32BufferAttribute(phases,2))
+  return new Points(g,new ShaderMaterial({
+    uniforms,transparent:true,depthWrite:false,
+    vertexShader:`
+      attribute vec2 phase;
+      uniform vec2 pointer;
+      uniform float time, energy, density;
+      varying vec4 shade;
+      varying float water;
+      void main() {
+        vec3 p=position;
+        float rand=phase.x;
+        water=step(1.5,phase.y);
+        float t=time*(.54+rand)+rand*137.;
+        vec2 delta=p.xy-pointer;
+        float nearCursor=energy*exp(-dot(delta,delta)/26000.);
+        float spark=pow(.5+.5*cos(t*2.3),4.);
+        p.xy+=vec2(sin(t)*22.,cos(t)*5.)*(1.-water);
+        p.xy+=delta*nearCursor*.47;
+        p.z+=nearCursor*90.;
+        vec3 ink=phase.y<.5?vec3(.098,.294,1.):vec3(1.);
+        shade=vec4(ink,(.12+.76*spark+nearCursor*.5)*(1.-water*.48));
+        gl_PointSize=max(1.,density*(1.+rand*1.9+nearCursor*2.+water*4.));
+        gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);
+      }`,
+    fragmentShader:`
+      varying vec4 shade;
+      varying float water;
+      void main() {
+        if(water>.5 && abs(gl_PointCoord.y-.5)>.10) discard;
+        gl_FragColor=shade;
+      }`,
+  }))
 }
 
-export function mount(el,context,initialChapter=-1){
-  let seed=123
-  const random=()=>((seed=Math.imul(1664525,seed)+1013904223>>>0)/4294967296)
-  const renderer=new WebGLRenderer({canvas:context.canvas,context,alpha:true})
+export function mount(el,context,ferry,stopCount,onStop) {
+  const canvas = context.canvas
+  canvas.setAttribute('aria-hidden','true')
+  const renderer=new WebGLRenderer({canvas,context,alpha:true})
   const scene=new Scene()
-  const camera=new OrthographicCamera(-500,500,400,-400,1,4000)
+  const camera=new OrthographicCamera(0,width,-height*.28,-height,1,4000)
   camera.position.z=2000
-  const time={value:0}
-  const world=new Group()
-  const night={value:0}, dye={value:new Vector3(0,.35,1)}
-  const art=ribbon(time,dye,night), threads=wisps(random), city=landmarks(random,night)
-  const {skyline, material}=city.userData
-  city.position.set(4,0,0)
-  art.renderOrder=1
-  threads.children.forEach(child=>child.renderOrder=2)
-  world.add(city,art,threads)
-  scene.add(world)
-  let playing=false, visible=false, frame=0, last=0
-  let toX=0, toY=0, x=0,y=0
-  // Framing, skyline height and light progress with the four gatherings.
-  const home = [1,0,0,0,1,0,new Vector3(0,.35,1)]
-  const chapters = [
-    [1.23,23,20,.22,.35,.38,new Vector3(.12,.65,1.)],
-    [1.37,-48,-37,-.23,.56,.64,new Vector3(.05,.94,.75)],
-    [1.38,85,-14,-.07,.79,.89,new Vector3(.6,.27,1.)],
-    [1.14,54,-72,.12,1,1,new Vector3(.1,.5,1.)],
-  ]
-  let zoom=1, panX=0, panY=0, view=home, lost=false
-  if (chapters[initialChapter]) {
-    view = chapters[initialChapter]
-    zoom = view[0]
-    panX = view[1]
-    panY = view[2]
-    world.rotation.y = view[3]
-    skyline.scale.y = view[4]
-    night.value = view[5]
-    dye.value.copy(view[6])
+  const time={value:0}, density={value:1}, pointer={value:new Vector2()}, energy={value:0}
+  const uniforms={time,density,pointer,energy}
+  scene.add(current(uniforms),flecks(uniforms))
+  const advance=landmarks(scene,time)
+  const target=new Vector2()
+  let playing=false, visible=false, lost=false, frame=0, last=0
+  let quality=1, samples=0, late=0, activeStop=-1, hovering=false
+  el.append(canvas)
+
+  function resize() {
+    if(!canvas.clientWidth || !canvas.clientHeight)return
+    renderer.setPixelRatio(Math.min(devicePixelRatio,2,1800/canvas.clientWidth)*quality)
+    renderer.setSize(canvas.clientWidth,canvas.clientHeight,false)
+    density.value=canvas.width/width
+    refresh()
   }
-  let quality=1, samples=0, late=0
-  const daylight=new Color(0xffffff), evening=new Color(0x84aeff)
-  function resolution(){
-    const width=el.clientWidth
-    renderer.setPixelRatio(Math.min(devicePixelRatio,2,1600/width)*quality)
-  }
-  function draw(now){
+  function draw(now) {
     frame=0
-    if(lost)return
-    const dt=last?Math.min((now-last)/1000,.07):0
+    if(lost || !visible || document.hidden)return
+    const dt=last?Math.min((now-last)/1000,.08):0
     last=now
     if(playing)time.value+=dt
-    if(playing && dt && quality===1 && view===home){
+    if(playing && dt && quality===1) {
       if(dt>.035)late++
-      if(++samples===36){
-        if(late>=23){
-          quality=.8
-          resolution()
+      if(++samples===40) {
+        if(late>=25) {
+          quality=.72
+          resize()
+          return
         }
         samples=late=0
       }
     }
-    const ease=playing?1-Math.exp(-5.2*dt):1
-    x+=((playing?toX:0)-x)*ease
-    y+=((playing?toY:0)-y)*ease
-    zoom+=(view[0]-zoom)*ease
-    panX+=(view[1]-panX)*ease
-    panY+=(view[2]-panY)*ease
-    skyline.scale.y+=(view[4]-skyline.scale.y)*ease
-    night.value+=(view[5]-night.value)*ease
-    dye.value.lerp(view[6],ease)
-    material.color.lerpColors(daylight,evening,night.value)
-    world.rotation.y+=(view[3]+x*.085-world.rotation.y)*ease
-    world.rotation.x=y*.04
-    world.position.set(-panX,panY+Math.sin(time.value*.43)*3,0)
-    threads.position.y=Math.sin(time.value*.57)*3
-    camera.zoom=zoom
-    camera.updateProjectionMatrix()
+    const ease=1-Math.exp(-dt*7)
+    pointer.value.lerp(target,ease)
+    energy.value+=((hovering?1:0)-energy.value)*ease
+    const held=ferry.matches(':hover,:focus')
+    const {position,progress}=advance(playing?dt:0,held)
+    if(stopCount) {
+      ferry.style.setProperty('--x',position.x/width)
+      ferry.style.top=(-position.y-10)/height*100+'%'
+      const stop=Math.floor(progress*stopCount)
+      if(stop!==activeStop) {
+        activeStop=stop
+        onStop(stop)
+      }
+    }
     renderer.render(scene,camera)
     if(!el.classList.contains('live'))el.classList.add('live')
-    if(playing && visible && !document.hidden)frame=requestAnimationFrame(draw)
+    if(playing)frame=requestAnimationFrame(draw)
   }
-  function refresh(){
+  function refresh() {
     cancelAnimationFrame(frame)
     last=0
-    if(visible&&!document.hidden)draw(performance.now())
-  }
-  function resize(){
-    const {clientWidth:w,clientHeight:h}=el
-    if(!w||!h)return
-    resolution()
-    renderer.setSize(w,h,false)
-    refresh()
+    draw(performance.now())
   }
   el.addEventListener('pointermove',e=>{
-    if(e.pointerType==='touch')return
+    if(!playing || e.pointerType==='touch')return
     const box=el.getBoundingClientRect()
-    toX=((e.clientX-box.left)/box.width-.5)*2
-    toY=((e.clientY-box.top)/box.height-.5)*2
+    target.set((e.clientX-box.left)*width/box.width,(box.top-e.clientY)*height/box.height)
+    if(!hovering)pointer.value.copy(target)
+    hovering=true
   })
-  el.addEventListener('pointerleave',()=>{ toX=toY=0 })
-  renderer.domElement.addEventListener('webglcontextlost',()=>{
+  el.addEventListener('pointerleave',()=>{ hovering=false })
+  canvas.addEventListener('webglcontextlost',()=>{
     lost=true
     el.classList.remove('live')
   })
-  renderer.domElement.addEventListener('webglcontextrestored',()=>{
+  canvas.addEventListener('webglcontextrestored',()=>{
     lost=false
     refresh()
   })
   new ResizeObserver(resize).observe(el)
   new IntersectionObserver(([entry])=>{visible=entry.isIntersecting;refresh()}).observe(el)
   document.addEventListener('visibilitychange',refresh)
-  el.append(renderer.domElement)
   resize()
   return {
     get playing(){ return playing },
     animate(on){ playing=on; refresh() },
-    view(index){
-      const next=chapters[index]||home
-      if(view===home || next===home) {
-        // Don't leak the night scene into the hero when the dialog closes.
-        night.value=next[5]
-        skyline.scale.y=next[4]
-        dye.value.copy(next[6])
-        zoom=next[0]
-        panX=next[1]
-        panY=next[2]
-        world.rotation.y=next[3]
-      }
-      view=next
-      toX=toY=0
-      refresh()
-    }
   }
 }

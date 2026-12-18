@@ -1,6 +1,6 @@
 const esc = value => String(value).replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;')
 const icon = name => `<span data-icon="${name}"></span>`
-const label = text => `<p class="section-label mono">${text}</p>`
+const label = (number,text) => `<p class="section-label mono"><span aria-hidden="true">${number}</span>${text}</p>`
 const img = (file, alt, cls='') => `<img class="${cls}" src="/images/${esc(file)}" alt="${esc(alt)}" loading="lazy" decoding="async">`
 const outside = (href, title, cls='text-link') => {
   if (!href) return ''
@@ -8,25 +8,24 @@ const outside = (href, title, cls='text-link') => {
   return `<a href="${esc(href)}" class="${cls}"${isMail ? '' : ' target="_blank" rel="noopener noreferrer"'}>${esc(title)}${icon('up-right')}</a>`
 }
 
-export function renderSite(html, {links,upcoming,meetups,artefacts,organisers,photos}) {
+export function renderSite(html, {links,upcoming,meetups,artefacts,organisers,photos,faqs=[]}) {
+  const frames = photos.map(({image,alt,caption},i)=>`
+    <figure>
+      <button data-photo="${i}" type="button" aria-label="Enlarge photo ${i+1} of ${photos.length}, ${esc(caption)}" aria-haspopup="dialog">
+        ${img(image,alt)}<span class="circle">${icon('expand')}</span>
+      </button>
+      <figcaption>${esc(caption)}</figcaption>
+    </figure>`)
+  const split = Math.ceil(frames.length / 2)
   const section = `
     <section class="wrap chapter" id="community" aria-labelledby="about-title">
-      ${label('Our community')}
+      ${label('01','Our community')}
       <div class="intro">
         <h2 id="about-title">Built by the community,<br><em>for the community.</em></h2>
         <div class="prose">
           <p>We’re a volunteer-led group of developers, researchers, designers, entrepreneurs and AI enthusiasts in Brisbane.</p>
           <p>At our meetups, someone opens a laptop and shows how they made something with Codex. Then we try it together. Bring a half-finished project or just a question.</p>
         </div>
-      </div>
-      <div class="moments" role="group" aria-label="Community moments">
-        ${photos.map(({image,alt,caption},i)=>`
-          <figure>
-            <button data-photo="${i}" type="button" aria-label="Enlarge photo ${i+1} of ${photos.length}, ${esc(caption)}" aria-haspopup="dialog">
-              ${img(image,alt)}<span class="circle">${icon('expand')}</span>
-            </button>
-            <figcaption>${esc(caption)}</figcaption>
-          </figure>`).join('')}
       </div>
       <div class="gallery-meta">
         <h3>Community moments</h3>
@@ -35,9 +34,13 @@ export function renderSite(html, {links,upcoming,meetups,artefacts,organisers,ph
           <button class="circle" data-step="1" aria-label="Next photos">${icon('right')}</button>
         </div>
       </div>
+      <div class="moments" role="group" aria-label="Community moments">
+        <div class="film">${frames.slice(0,split).join('')}</div>
+        <div class="film">${frames.slice(split).join('')}</div>
+      </div>
     </section>
     <section class="wrap chapter" id="events" aria-labelledby="event-title">
-      ${label('Events')}
+      ${label('02','Events')}
       <div class="next">
         <h2 id="event-title">Upcoming events</h2>
         ${!upcoming.length ? `<div class="prose"><p>Our next Brisbane date hasn’t been announced yet. Join the conversation or follow the calendar for new events.</p>
@@ -48,8 +51,8 @@ export function renderSite(html, {links,upcoming,meetups,artefacts,organisers,ph
         <h3>Our 2026 journey</h3>
       </div>
       <div class="archive">
-        ${meetups.map(event=>`
-          <details>
+        ${meetups.map((event,i)=>`
+          <details id="meetup-${i+1}">
             <summary>
               <span class="mono">${esc(event.month)}</span>
               ${img(event.photo,'')}
@@ -66,7 +69,7 @@ export function renderSite(html, {links,upcoming,meetups,artefacts,organisers,ph
       </div>
     </section>
     <section class="wrap chapter builds" id="artefacts" aria-labelledby="artefacts-title">
-      ${label('Artefacts')}
+      ${label('03','Artefacts')}
       <div class="section-head">
         <h2 id="artefacts-title">Community artefacts</h2>
         <div class="switcher" hidden>
@@ -89,7 +92,7 @@ export function renderSite(html, {links,upcoming,meetups,artefacts,organisers,ph
       </div>
     </section>
     <section class="wrap chapter" id="organisers" aria-labelledby="organisers-title">
-      ${label('Organisers')}
+      ${label('04','Organisers')}
       <h2 id="organisers-title">Meet the organisers</h2>
       <div class="people">
         ${organisers.map(person=>`
@@ -101,7 +104,7 @@ export function renderSite(html, {links,upcoming,meetups,artefacts,organisers,ph
       </div>
     </section>
     <section class="wrap chapter" id="join" aria-labelledby="join-title">
-      ${label('2027 and beyond')}
+      ${label('05','2027 and beyond')}
       <div class="join-layout">
         <div>
           <h2 id="join-title">Join the community</h2>
@@ -114,7 +117,23 @@ export function renderSite(html, {links,upcoming,meetups,artefacts,organisers,ph
           ${outside(links.linkedin,'LinkedIn')}${outside(links.github,'GitHub')}
         </div>
       </div>
-    </section>`
+    </section>
+    ${faqs.length ? `<section class="wrap chapter" id="faq" aria-labelledby="faq-title">
+      ${label('06','FAQ')}
+      <div class="faq-layout">
+        <h2 id="faq-title">Frequently asked <em>questions</em></h2>
+        <div class="questions">
+          ${faqs.map(({question,answer,section,channel,label})=>`
+            <details>
+              <summary><span>${esc(question)}</span><span class="circle">${icon('plus')}</span></summary>
+              <div class="answer">
+                <p>${esc(answer)}</p>
+                ${section ? `<a class="text-link" href="#${esc(section)}">${esc(label)}${icon('up')}</a>` : outside(links[channel],label)}
+              </div>
+            </details>`).join('')}
+        </div>
+      </div>
+    </section>` : ''}`
   const footer = `
     <div class="footer-top">
       <a class="wordmark" href="#top">Codex Community Brisbane</a>

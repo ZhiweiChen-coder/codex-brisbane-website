@@ -1,6 +1,8 @@
 // Edit this file to update the site. Local images are relative to public/images.
 // Use an empty string for an unavailable channel. Only add confirmed event dates.
 export const links = {
+  promptsSwarms: 'https://brisbane-prompts-and-swarms-16-nov-2026.johnbernardcosgrove.chatgpt.site',
+  liveTimelines: 'https://live-timelines-20261116.surge.sh/',
   whatsapp: 'https://chat.whatsapp.com/CnsEfSmbiph84qZEXAXTya',
   discord: 'https://discord.gg/v2k9bhMsX',
   luma: 'https://luma.com/codex-community?utm_source=oaidevs',
@@ -23,7 +25,7 @@ export const upcoming = [
 export const meetups = [
   {
     month: 'July', title: 'Build Week Brisbane',
-    description: 'Our first Brisbane get-together brought people around the same table to try Codex, talk through ideas and start building with AI.',
+    description: 'Our first Brisbane get-together brought people around talks about introduction of how to use Codex and building simple app using Codex.',
     photo: 'build-week.webp', luma: 'https://luma.com/cr6ldqu4',
   },
   {
@@ -38,7 +40,7 @@ export const meetups = [
   },
   {
     month: 'November', title: 'Project showcase & sprint',
-    description: 'After a project showcase with JK, we imagined Brisbane in 2032. Each builder chose a venue, designed for a visitor and pitched their idea to the room.',
+    description: "An end of year round up with jc, jk's lighting talk and Peter's brisbane 2032 workshop.",
     photo: 'november.webp', url: links.november, label: 'View the meetup slides', luma: 'https://luma.com/0uyxiwqo',
   },
 ]
@@ -49,6 +51,18 @@ export const artefacts = [
     alt: 'A student concept for Brisbane Stadium in the 3D venue workshop.',
     description: 'What would a visitor notice first? Choose one of six venues, sketch an arrival moment and turn that idea into a 3D design with Codex.',
     url: links.brisbane2032, label: 'Open the workshop',
+  },
+  {
+    title: 'From prompts to a team.', tag: 'Workshop slides · 16 November 2026', image: 'prompts-swarms.webp',
+    alt: 'Workshop cover with three colourful agents and a QR code for the slides.',
+    description: 'Start with a real task, refine your prompt and capture what works in a reusable skill. Then explore how sub-agents can work together in a swarm.',
+    url: links.promptsSwarms, label: 'View the slides',
+  },
+  {
+    title: 'Many agents. Many hours. One page.', tag: 'Project showcase · 16 November 2026', image: 'live-timelines.webp',
+    alt: 'Jernej Kavka’s presentation cover with colourful agents connected on a black background.',
+    description: 'How do you follow hours of work across multiple agents? Jernej Kavka (JK) shares his approach to bringing their timelines together on one page.',
+    url: links.liveTimelines, label: 'View the slides',
   },
   {
     title: 'Brisbane Go', tag: 'Game experiment', image: 'brisbane-go.webp',
@@ -84,9 +98,42 @@ export const organisers = [
 
 export const photos = [
   { image:'group.webp', caption:'DevDay Exchange · October 2026', alt:'The DevDay group together in front of the wood-panelled stage.' },
+  { image:'jk-pennys-gift.webp', caption:'JK presenting Penny’s birthday gift', alt:'JK presenting a birthday gift project beside a screen showing colourful artwork.' },
+  { image:'jk-speaking.webp', caption:'JK sharing a project with the community', alt:'JK speaking into a microphone beside a screen displaying a presentation.' },
   { image:'workshop.webp', caption:'At the tables · DevDay Exchange', alt:'Attendees listening and laughing together at the workshop tables.' },
   { image:'build-week.webp', caption:'Our first meetup · July 2026', alt:'The early Brisbane community gathered behind a table of laptops and event materials.' },
   { image:'september.webp', caption:'Community meetup · September 2026', alt:'Members of the September meetup posing together between rows of desks.' },
   { image:'demo.webp', caption:'JC on stage · DevDay Exchange', alt:'John Cosgrove speaking into a microphone in front of the audience.' },
   { image:'devday.webp', caption:'Opening the evening · DevDay Exchange', alt:'Peter Chen speaking on stage with the DevDay presentation behind him.' },
+]
+
+export const faqs = [
+  {
+    question: 'Do I need coding experience?',
+    answer: 'You can come along with just a question. Designers, researchers, founders and developers all take part. Check the event listing for any workshop prerequisites.',
+  },
+  {
+    question: 'How do I sign up for a meetup?',
+    answer: 'Find a Brisbane event on the Luma calendar and register on its event page. That’s also where you’ll find the time, venue and any updates.',
+    channel: 'luma', label: 'Browse the calendar',
+  },
+  {
+    question: 'What should I bring?',
+    answer: 'For hands-on sessions, bring a charged laptop and check the event page for setup instructions. A half-finished project makes a great starting point.',
+  },
+  {
+    question: 'Where can I find past workshops?',
+    answer: 'Explore Community artefacts for projects and workshop materials, including Build Brisbane 2032. You can also open a meetup in the 2026 journey for links from that evening.',
+    section: 'artefacts', label: 'Explore artefacts',
+  },
+  {
+    question: 'Can I share a project or run a workshop?',
+    answer: 'Send the organisers a short description of what you’re building and what you’d like people to try. Early experiments are welcome.',
+    channel: 'contact', label: 'Contact the organisers',
+  },
+  {
+    question: 'How can I stay in touch between meetups?',
+    answer: 'Join the conversation on Discord or WhatsApp to ask questions, share progress and meet other Brisbane builders.',
+    section: 'join', label: 'Find community channels',
+  },
 ]

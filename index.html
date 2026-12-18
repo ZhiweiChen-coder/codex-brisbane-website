@@ -8,9 +8,9 @@
     <meta name="description" content="Join Brisbane’s independent, volunteer-led community for hands-on Codex workshops, AI experiments, artefacts, session decks and meetups.">
     <link rel="stylesheet" href="/src/style.css">
   </head>
-  <body>
+  <body id="top">
     <a class="skip" href="#main">Skip to content</a>
-    <header class="mast wrap" id="top">
+    <header class="mast wrap">
       <a href="#top" class="wordmark" aria-label="Codex Community Brisbane home">Codex Community Brisbane</a>
       <nav id="nav" aria-label="Main">
         <a href="#community">Community</a>
@@ -24,19 +24,23 @@
     <main id="main">
       <section aria-labelledby="title" class="hero wrap">
         <div class="hero-copy">
-          <div class="location mono"><i></i>Brisbane, Australia <span></span> <time id="clock"></time></div>
-          <h1 id="title">Codex<br>Community<br><em>Brisbane</em></h1>
-          <p>Connecting builders, ideas and AI.</p>
-          <div class="actions">
-            <a class="pill primary" href="#events">Explore events <span data-icon="down"></span></a>
-            <a class="pill light" href="#community">Our story <span data-icon="down-right"></span></a>
+          <h1 id="title">Codex <span>Community</span> <em>Brisbane</em></h1>
+          <div class="hero-invite">
+            <p>Connecting builders, ideas and AI.</p>
+            <div class="actions">
+              <a class="pill primary" href="#events">Explore events <span data-icon="right"></span></a>
+              <a class="text-link story" href="#community">Our story <span data-icon="down"></span></a>
+            </div>
           </div>
         </div>
         <div id="stage">
-          <div class="artwork" aria-hidden="true"><img class="still" src="/images/river.webp" fetchpriority="high" width="1600" height="1280" alt=""></div>
+          <div class="artwork">
+            <img class="still" src="/images/riverfront.webp" fetchpriority="high" width="1586" height="992" alt="">
+            <a id="ferry" href="#events" hidden><span></span></a>
+          </div>
         </div>
         <div class="hero-base">
-          <a href="#community" class="scroll mono"><span data-icon="down"></span> Scroll to explore</a>
+          <div class="location mono"><i></i>Brisbane, Australia <span></span> <time id="clock"></time></div>
           <div class="tools">
             <button class="circle motion" id="hero-motion" aria-label="Pause animation" title="Pause animation" hidden><span data-icon="pause"></span></button>
           </div>

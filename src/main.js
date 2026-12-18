@@ -50,6 +50,31 @@ document.addEventListener('keydown', e => {
   }
 })
 
+// Follow the chapter just below the sticky header, including hash navigation.
+const chapters = all('.chapter')
+const navLinks = all('.mast a[href]:not(.wordmark)')
+let currentChapter
+function markChapter() {
+  const active = chapters.findLast(el => el.getBoundingClientRect().top <= innerHeight * .32)
+  if (active === currentChapter) return
+  currentChapter = active
+  for (const link of navLinks) {
+    if (active && link.hash === '#' + active.id) link.setAttribute('aria-current', 'location')
+    else link.removeAttribute('aria-current')
+  }
+}
+window.addEventListener('scroll', markChapter, {passive:true})
+window.addEventListener('resize', markChapter)
+markChapter()
+
+const stops = all('.archive details')
+function revealStop() {
+  const stop = stops.find(el => '#' + el.id === location.hash)
+  if (stop) stop.open = true
+}
+window.addEventListener('hashchange', revealStop)
+revealStop()
+
 function controls(parent, onStep) {
   parent.hidden=false
   parent.querySelectorAll('[data-step]').forEach(button=>{
@@ -104,15 +129,16 @@ const tiles=all('.moments figure')
 if(tiles.length>1){
   const [prev,next] = all('.gallery-meta button')
   function updateButtons(){
+    $('.gallery-meta .switcher').hidden=strip.scrollWidth<=strip.clientWidth+2
     prev.disabled=strip.scrollLeft<2
     next.disabled=strip.scrollLeft+strip.clientWidth>=strip.scrollWidth-2
   }
   new ResizeObserver(updateButtons).observe(strip)
   strip.addEventListener('scroll',updateButtons,{passive:true})
   controls($('.gallery-meta .switcher'),step=>{
-    const offsets=tiles.map(tile=>tile.offsetLeft-tiles[0].offsetLeft)
+    const offsets=tiles.map(tile=>tile.offsetLeft-tiles[0].offsetLeft).sort((a,b)=>a-b)
     const dest=step>0 ? offsets.find(x=>x>strip.scrollLeft+3) : offsets.reverse().find(x=>x<strip.scrollLeft-3)
-    strip.scrollTo({left:dest??0,behavior:reduced.matches?'instant':'smooth'})
+    strip.scrollTo({left:dest??(step>0?strip.scrollWidth:0),behavior:reduced.matches?'instant':'smooth'})
   })
 }
 
@@ -182,7 +208,16 @@ function mountRiverScene(artEl, motionBtn) {
   }
 
   return import('./river.js').then(({ mount }) => {
-    const scene = mount(artEl, context)
+    const ferry = $('#ferry')
+    const scene = mount(artEl, context, ferry, stops.length, i => {
+      const stop = stops[i]
+      ferry.href = '#' + stop.id
+      const title = [...stop.querySelectorAll('summary > span:not(.circle)')].map(el=>el.textContent).join(' · ')
+      ferry.firstElementChild.textContent = title
+      ferry.setAttribute('aria-label', 'Visit the ' + title + ' meetup')
+      ferry.onclick = () => { stop.open = true }
+      ferry.hidden = false
+    })
     if (motionBtn) {
       motionBtn.hidden = false
       motionBtn.onclick = () => setMotion(scene, !scene.playing)
@@ -366,4 +401,9 @@ async function loadPublishedDecks() {
   }
 }
 
-loadPublishedDecks()
+if (location.protocol === 'file:') {
+  // The optional single-file preview has no local API or admin portal.
+  $('footer a[href="/admin"]').hidden = true
+} else {
+  loadPublishedDecks()
+}

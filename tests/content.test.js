@@ -7,7 +7,7 @@ import * as content from '../src/community.js'
 const template = readFileSync(new URL('../index.html', import.meta.url), 'utf8')
 const html = renderSite(template, content)
 
-test('the static page includes the embedded river journey, artefacts, people, safety contacts, code of conduct and independence statement', () => {
+test('the static page includes the journey, artefacts, organisers, conduct link and independence statement', () => {
   assert.deepEqual(content.meetups.map(m => m.month), ['July', 'September', 'October', 'November'])
   for (const { month, luma } of content.meetups) {
     assert(html.includes(month))
@@ -62,6 +62,19 @@ test('the static page includes the embedded river journey, artefacts, people, sa
   assert(html.includes('Codex Community Brisbane is an independent, volunteer-led community. This website is independently operated and is not an official OpenAI website. Product names and trademarks belong to their respective owners.'))
   assert.equal(html.match(/<h1\b/g).length, 1)
   assert(!html.includes('undefined'))
+})
+
+test('each ferry stop has a readable event and the photo wall preserves the configured order', () => {
+  const stops = [...html.matchAll(/<details id="meetup-(\d+)">([\s\S]*?)<\/details>/g)]
+  assert.equal(stops.length, content.meetups.length)
+  stops.forEach(([, number, body], i) => {
+    assert.equal(Number(number), i + 1)
+    assert(body.includes(content.meetups[i].month))
+    assert(body.includes(content.meetups[i].luma))
+  })
+  const frames = [...html.matchAll(/data-photo="(\d+)"[^>]*>\s*<img[^>]+src="\/images\/([^"]+)"/g)]
+  assert.deepEqual(frames.map(([, i, file]) => [Number(i),file]), content.photos.map(({image},i) => [i,image]))
+  assert(html.includes('src="/images/riverfront.webp"'))
 })
 
 test('public assets exist, internal anchors resolve and links have destinations', () => {

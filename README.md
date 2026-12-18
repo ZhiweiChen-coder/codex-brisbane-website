@@ -1,6 +1,6 @@
 # Codex Community Brisbane
 
-A web app for the independent Brisbane community. The hero features an interactive 3D miniature of the Brisbane River and skyline, and the Events section embeds the 2026 Brisbane River meetup journey directly into the page.
+A web app for the independent Brisbane community. A Three.js ferry crosses the illustrated Brisbane River. Hover or focus the ferry to see which meetup it links to, then click or press Enter to open that recap. All recaps are also available under Events. The illustrated skyline remains visible without WebGL.
 
 ## Run locally
 
@@ -21,7 +21,7 @@ pnpm dev
 
 Organisers can sign in at `/admin` to add, edit, publish/unpublish, preview, and delete **session deck URLs** (HTML slide decks, Vercel deployments, GitHub repositories, Google Slides, etc.).
 
-- Published decks automatically appear in the **Artefacts → Session decks** section on the main site.
+- Published decks appear after the built-in projects in **Community artefacts** on the main site.
 - HTML deck links include an inline **Preview HTML** modal on both the main site and inside `/admin`, plus a direct **Open in new tab** button (GitHub repositories open directly in a new tab).
 
 ### Deploy on Vercel
@@ -38,9 +38,9 @@ Organisers can sign in at `/admin` to add, edit, publish/unpublish, preview, and
 Edit [src/community.js](src/community.js), then rebuild.
 
 - Add confirmed upcoming events to `upcoming` with `title`, `date`, `place` and an external registration `url` in Brisbane time.
-- Keep `meetups` in chronological order (the four views in [src/river.js](src/river.js) correspond to July, September, October and November 2026).
-- Edit `artefacts`, `organisers`, `safetyContacts`, `links` and `photos` in place. Local WebP images live in [public/images](public/images).
-- The Code of Conduct links to the official Codex Community Google Document, and Safety Contacts list the Primary and Alternative Safety Contact emails.
+- Keep `meetups` in chronological order. The ferry route uses that order and adapts to the number of entries.
+- Edit `artefacts`, `organisers`, `links` and `photos` in place. Local WebP images live in [public/images](public/images). The desktop photo wall shows the first half of the photos on top and the rest below.
+- Update `links.conduct` for the Code of Conduct under Join the community.
 
 ## ChatGPT Sites build
 
