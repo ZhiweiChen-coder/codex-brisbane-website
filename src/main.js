@@ -1,6 +1,7 @@
 import { photos } from './community.js'
 
 const paths = {
+  appearance: 'M12 2a10 10 0 1 1 0 20 10 10 0 1 1 0-20M12 2a10 10 0 0 0 0 20Z',
   'up-right': 'M5 19 19 5M5 5h14v14',
   'down-right': 'M5 5l14 14M5 19h14V5',
   up: 'M12 21V3m-8 8 8-8 8 8',

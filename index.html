@@ -4,6 +4,37 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="theme-color" content="#f9fafc">
+    <script>
+      // Resolve the saved preference before the first paint.
+      (() => {
+        const system = matchMedia('(prefers-color-scheme: dark)')
+        const key = 'brisbane-theme'
+        const root = document.documentElement
+        function apply(mode) {
+          root.dataset.mode = ['light', 'dark'].includes(mode) ? mode : 'auto'
+          const dark = mode === 'dark' || (root.dataset.mode === 'auto' && system.matches)
+          root.dataset.theme = dark ? 'dark' : 'light'
+          document.querySelector('meta[name="theme-color"]').content = dark ? '#080f20' : '#f9fafc'
+          const select = document.getElementById('theme')
+          if (select) select.value = root.dataset.mode
+        }
+        let saved
+        try { saved = localStorage.getItem(key) } catch {}
+        apply(saved)
+        system.addEventListener('change', () => apply(root.dataset.mode))
+        addEventListener('storage', event => {
+          if (event.key === key || event.key === null) apply(event.newValue)
+        })
+        document.addEventListener('DOMContentLoaded', () => {
+          const select = document.getElementById('theme')
+          select.value = root.dataset.mode
+          select.onchange = () => {
+            apply(select.value)
+            try { localStorage.setItem(key, select.value) } catch {}
+          }
+        })
+      })()
+    </script>
     <title>Codex Community Brisbane — Connecting builders, ideas and AI.</title>
     <meta name="description" content="Join Brisbane’s independent, volunteer-led community for hands-on Codex workshops, AI experiments, artefacts, session decks and meetups.">
     <link rel="stylesheet" href="/src/style.css">
@@ -18,13 +49,67 @@
         <a href="#artefacts">Artefacts</a>
         <a href="#organisers">Organisers</a>
       </nav>
-      <a class="pill dark join" href="#join"><span>Join<b> community</b></span> <span data-icon="up-right"></span></a>
-      <button id="menu" class="circle" aria-expanded="false" aria-controls="nav" aria-label="Open menu"><span data-icon="menu"></span></button>
+      <div class="header-actions">
+        <label class="theme-picker" title="Appearance · Auto follows your device">
+          <span data-icon="appearance"></span>
+          <select id="theme" aria-label="Colour theme">
+            <option value="auto">Auto</option>
+            <option value="light">Light</option>
+            <option value="dark">Dark</option>
+          </select>
+        </label>
+        <a class="pill dark join" href="#join"><span>Join<b> community</b></span> <span data-icon="up-right"></span></a>
+        <button id="menu" class="circle" aria-expanded="false" aria-controls="nav" aria-label="Open menu"><span data-icon="menu"></span></button>
+      </div>
     </header>
     <main id="main">
       <section aria-labelledby="title" class="hero wrap">
         <div class="hero-copy">
           <h1 id="title">Codex <span>Community</span> <em>Brisbane</em></h1>
+          <script>
+            (() => {
+              const key = 'brisbane-title-seen'
+              try {
+                if (localStorage.getItem(key)) return
+                localStorage.setItem(key, '1')
+              } catch { return }
+              if (matchMedia('(prefers-reduced-motion: reduce)').matches) return
+
+              const title = document.getElementById('title')
+              const original = [...title.childNodes]
+              const letters = []
+              const words = original.map(node => {
+                const word = node.cloneNode(false)
+                if (node.nodeType === Node.TEXT_NODE && !node.textContent.trim()) return word
+                const container = node.nodeType === Node.TEXT_NODE ? document.createDocumentFragment() : word
+                for (const char of node.textContent) {
+                  if (char === ' ') {
+                    container.append(char)
+                    continue
+                  }
+                  const letter = document.createElement('b')
+                  letter.textContent = char
+                  letters.push(letter)
+                  container.append(letter)
+                }
+                return container
+              })
+              title.classList.add('typing')
+              title.replaceChildren(...words)
+              let index = 0
+              function type() {
+                if (index) letters[index - 1].className = 'typed'
+                if (index === letters.length) {
+                  title.replaceChildren(...original)
+                  title.classList.remove('typing')
+                  return
+                }
+                letters[index++].className = 'current'
+                setTimeout(type, 60)
+              }
+              type()
+            })()
+          </script>
           <div class="hero-invite">
             <p>Connecting builders, ideas and AI.</p>
             <div class="actions">
